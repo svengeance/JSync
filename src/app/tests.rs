@@ -1,0 +1,87 @@
+use super::*;
+
+fn apply(app: &mut App, msg: Message) {
+    let _ = app.update(msg);
+}
+
+#[test]
+fn imports_pair_on_one_clock_and_discards_stale_translation() {
+    let mut app = App::practice();
+    app.load(false, "lesson.ja.lrc".into(), "[00:01]駅\n[00:02]海");
+    assert!(app.en.is_none());
+    assert!(!app.demo);
+    app.load(
+        true,
+        "lesson.en.vtt".into(),
+        "WEBVTT\n\n00:01.000 --> 00:02.000\nStation\n\n00:02.000 --> 00:03.000\nSea",
+    );
+    assert_eq!(
+        app.en.as_ref().unwrap().line(app.cue_time()),
+        Some("Station")
+    );
+    apply(&mut app, Message::Offset(100));
+    apply(&mut app, Message::Step(true));
+    assert_eq!(app.position, 1100);
+    apply(&mut app, Message::Step(true));
+    assert_eq!(app.position, 2100);
+    assert_eq!(app.jp.line(app.cue_time()), Some("海"));
+    assert_eq!(app.en.as_ref().unwrap().line(app.cue_time()), Some("Sea"));
+    apply(&mut app, Message::Step(false));
+    assert_eq!(app.position, 1100);
+    app.load(false, "new.lrc".into(), "[00:00]朝");
+    assert!(app.en.is_none());
+    assert_eq!(app.offset, 0);
+}
+
+#[test]
+fn invalid_import_keeps_previous_lesson_and_clock() {
+    let mut app = App::practice();
+    let t = app.position;
+    app.load(false, "bad.srt".into(), "invalid data");
+    assert!(app.demo && app.error.is_some());
+    assert_eq!(app.position, t);
+    apply(&mut app, Message::Reset);
+    assert!(app.error.is_none());
+}
+
+#[test]
+fn demo_words_reconstruct_their_cues_and_fit_before_the_next_line() {
+    let (jp, en) = lesson::tracks();
+    assert_eq!(lesson::WORDS.len(), jp.cues.len());
+    for (i, words) in lesson::WORDS.iter().enumerate() {
+        let at = jp.cues[i].at;
+        assert_eq!(at, en.cues[i].at);
+        assert_eq!(words[0].0, 0);
+        assert!(words.windows(2).all(|pair| pair[0].0 < pair[1].0));
+        assert_eq!(jp.index(at + words.last().unwrap().0), Some(i));
+        assert_eq!(
+            words.iter().map(|w| w.1).collect::<String>(),
+            jp.cues[i].line.replace('、', "")
+        );
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn preview_disconnects_and_ignores_late_session_samples() {
+    use windows_media::Observation;
+    let mut app = App::practice();
+    app.load(
+        false,
+        "reading.ja.lrc".into(),
+        "[00:00.00]start\n[00:20.00]\n[00:40.00]line",
+    );
+    apply(&mut app, Message::Follow);
+    assert!(app.waiting.is_some());
+    let paused = Message::Observe(Observation::Matched(Clock::new(40_000, 60_000, 0.)));
+    apply(&mut app, paused.clone());
+    assert!(app.waiting.is_none());
+    apply(&mut app, Message::Seek(500));
+    assert_eq!(app.position, 40_000);
+    apply(&mut app, Message::Follow);
+    apply(&mut app, Message::Seek(30_000));
+    apply(&mut app, paused);
+    assert_eq!(app.position, 30_000);
+    assert!(app.jp.index(app.cue_time()).is_none());
+    assert_eq!(app.clock.rate, 0.);
+}

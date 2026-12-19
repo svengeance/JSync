@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Read timed Japanese and English subtitles with your media. Practice with a short interactive lesson or import your own captions."
+    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#151620" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'"
+    />
+    <title>JSync · Japanese reader</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        background: #151620;
+        color: #f6f3f3;
+        font:
+          16px/1.45 system-ui,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+          env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      main {
+        flex: 1;
+        min-height: 295px;
+      }
+      canvas {
+        outline: none;
+        touch-action: none;
+      }
+      video {
+        background: #0d0d13;
+        width: 100%;
+        height: min(50dvh, 56.25vw);
+        flex: none;
+        object-fit: contain;
+      }
+      video.audio {
+        height: 60px;
+      }
+      #iced {
+        height: 100%;
+        display: grid;
+        place-items: center;
+        color: #ffa58b;
+      }
+      dialog {
+        width: min(94vw, 450px);
+        padding: 22px;
+        border-radius: 20px;
+        border: 1px solid #404154;
+        background: #1d1e2b;
+        color: #f6f3f3;
+      }
+      dialog::backdrop {
+        background: #0e0f18ca;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 10px;
+      }
+      h1 {
+        font-size: 23px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      p,
+      label,
+      output {
+        color: #b9bdd3;
+        font-size: 14px;
+      }
+      label,
+      input,
+      output {
+        display: block;
+      }
+      output {
+        margin: 6px 0 16px;
+        color: #ffc0a9;
+        overflow-wrap: anywhere;
+      }
+      button,
+      input {
+        font: inherit;
+        padding: 10px 14px;
+        background: #343649;
+        color: #f6f3f3;
+        border: 0;
+        border-radius: 10px;
+        min-height: 44px;
+      }
+      input,
+      textarea {
+        width: 100%;
+        margin: 6px 0 10px;
+        border: 1px solid #505266;
+        background: #161721;
+      }
+      textarea {
+        padding: 12px;
+        border-radius: 10px;
+        font: inherit;
+        resize: vertical;
+      }
+      summary {
+        cursor: pointer;
+        margin-bottom: 10px;
+      }
+      button {
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 550;
+      }
+      button:hover {
+        filter: brightness(1.15);
+      }
+      .accent {
+        background: #ffa58b;
+        color: #241924;
+      }
+      #close {
+        float: right;
+      }
+      section {
+        margin-top: 20px;
+        border-top: 1px solid #383a4f;
+        padding-top: 18px;
+      }
+      a {
+        color: #ffc0a9;
+      }
+    </style>
+  </head>
+  <body>
+    <video id="video" hidden playsinline controls preload="metadata"></video>
+    <main><div id="iced">Opening JSync…</div></main>
+    <input
+      type="file"
+      id="file"
+      hidden
+      accept=".lrc,.srt,.vtt"
+      style="display: none"
+    />
+    <input
+      type="file"
+      id="media"
+      hidden
+      accept="video/*,audio/*"
+      style="display: none"
+    />
+    <dialog id="sources" aria-labelledby="heading">
+      <button id="close">Done</button>
+      <h1 id="heading">Sources</h1>
+      <output id="status" aria-live="polite">Silent preview</output>
+      <button id="detach" hidden>Return to preview</button>
+      <section>
+        <details>
+          <summary>Import timed text</summary>
+          <p>
+            Open Japanese captions first. Then add the corresponding English
+            file if you have one.
+          </p>
+          <button id="open-jp">Japanese file</button>
+          <button id="open-en">English file</button>
+          <label for="paste">Or paste LRC, SRT or WebVTT</label>
+          <textarea
+            id="paste"
+            rows="4"
+            placeholder="[00:01.00] 海へ"
+            autocomplete="off"
+            spellcheck="false"
+          ></textarea>
+          <button id="paste-jp">Use Japanese</button>
+          <button id="paste-en">Use English</button>
+        </details>
+      </section>
+      <section>
+        <h2>Local video or audio</h2>
+        <p>
+          Choose media, then open Japanese and English subtitles with JP and +
+          EN. Your files stay on this device.
+        </p>
+        <button id="pick">Choose media</button>
+      </section>
+      <section>
+        <h2>Spotify</h2>
+        <p id="account">
+          Read the active song and position on your connected player. No
+          playback controls or lyrics access.
+        </p>
+        <p>
+          <a id="track" hidden target="_blank" rel="noopener noreferrer"
+            >Open track in Spotify</a
+          >
+        </p>
+        <form id="login" autocomplete="off">
+          <p>
+            Register this redirect URI in your
+            <a
+              href="https://developer.spotify.com/dashboard"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Spotify app</a
+            >.
+          </p>
+          <output id="redirect"></output>
+          <label
+            >Public Client ID<input
+              id="client"
+              required
+              spellcheck="false"
+              autocomplete="off"
+              placeholder="32 characters"
+              maxlength="32"
+              pattern="[a-zA-Z0-9]{32}"
+          /></label>
+          <p>
+            Sign in before opening captions. The redirect resets this page.
+            Never enter a client secret.
+          </p>
+          <button class="accent">Connect Spotify</button>
+        </form>
+      </section>
+    </dialog>
+    <script src="./app.mjs" type="module"></script>
+  </body>
+</html>

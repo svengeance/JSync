@@ -1,0 +1,26 @@
+/target/
+/dist/
+/node_modules/
+/.tools/
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+*.key
+*.pem
+
+# Keep imported media and transcripts out of source control.
+/local/
+*.srt
+*.vtt
+*.lrc
+*.mp3
+*.m4a
+*.mp4
+*.webm
+*.mkv
+*.wav
+*.flac
