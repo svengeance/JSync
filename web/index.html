@@ -47,12 +47,32 @@
         outline: none;
         touch-action: none;
       }
+      #youtube,
       video {
         background: #0d0d13;
         width: 100%;
         height: min(50dvh, 56.25vw);
         flex: none;
         object-fit: contain;
+      }
+      #youtube {
+        min-height: 200px;
+      }
+      #youtube iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      .choices {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #version {
+        font-size: 13px;
+        font-weight: 400;
+        color: #b9bdd3;
       }
       video.audio {
         height: 60px;
@@ -155,6 +175,7 @@
   </head>
   <body>
     <video id="video" hidden playsinline controls preload="metadata"></video>
+    <div id="youtube" hidden></div>
     <main><div id="iced">Opening JSync…</div></main>
     <input
       type="file"
@@ -172,9 +193,21 @@
     />
     <dialog id="sources" aria-labelledby="heading">
       <button id="close">Done</button>
-      <h1 id="heading">Sources</h1>
+      <h1 id="heading">Sources <span id="version"></span></h1>
       <output id="status" aria-live="polite">Silent preview</output>
       <button id="detach" hidden>Return to preview</button>
+      <section>
+        <h2>Suzume · RADWIMPS feat. Toaka</h2>
+        <p>
+          Study Japanese with kana, rōmaji and English notes. The official lyric
+          video connects to YouTube. Preview the cards offline with the silent
+          clock.
+        </p>
+        <div class="choices">
+          <button id="watch" class="accent">Official lyric video</button>
+          <button id="study">Silent preview</button>
+        </div>
+      </section>
       <section>
         <details>
           <summary>Import timed text</summary>

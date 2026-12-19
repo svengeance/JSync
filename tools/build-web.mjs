@@ -41,7 +41,14 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
-for (const file of ["index.html", "icon.svg", "app.mjs", "spotify.mjs"]) {
+for (const file of [
+  "index.html",
+  "icon.svg",
+  "app.mjs",
+  "spotify.mjs",
+  "youtube.html",
+  "youtube.mjs",
+]) {
   copyFileSync(join("web", file), join(out, file));
 }
 for (const file of ["OFL.txt", "FiraSans-OFL.txt"]) {

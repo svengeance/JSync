@@ -9,7 +9,7 @@ fn imports_pair_on_one_clock_and_discards_stale_translation() {
     let mut app = App::practice();
     app.load(false, "lesson.ja.lrc".into(), "[00:01]駅\n[00:02]海");
     assert!(app.en.is_none());
-    assert!(!app.demo);
+    assert!(matches!(app.material, Material::Imported));
     app.load(
         true,
         "lesson.en.vtt".into(),
@@ -38,7 +38,7 @@ fn invalid_import_keeps_previous_lesson_and_clock() {
     let mut app = App::practice();
     let t = app.position;
     app.load(false, "bad.srt".into(), "invalid data");
-    assert!(app.demo && app.error.is_some());
+    assert!(matches!(app.material, Material::Practice) && app.error.is_some());
     assert_eq!(app.position, t);
     apply(&mut app, Message::Reset);
     assert!(app.error.is_none());
@@ -84,4 +84,21 @@ fn preview_disconnects_and_ignores_late_session_samples() {
     assert_eq!(app.position, 30_000);
     assert!(app.jp.index(app.cue_time()).is_none());
     assert_eq!(app.clock.rate, 0.);
+}
+
+#[test]
+fn study_uses_a_video_clock_and_local_captions_replace_it() {
+    let mut app = App::practice();
+    apply(&mut app, Message::Suzume);
+    assert_eq!(app.clock.length, suzume::LENGTH_MS);
+    assert_eq!(app.clock.rate, 0.);
+    apply(&mut app, Message::Seek(37_750));
+    assert_eq!(app.jp.line(app.cue_time()), Some("線"));
+    apply(&mut app, Message::Offset(100));
+    assert!(app.jp.line(app.cue_time()).is_none());
+    apply(&mut app, Message::Step(true));
+    assert_eq!(app.position, 37_850);
+    app.load(false, "test.lrc".into(), "[00:00]朝");
+    assert!(matches!(app.material, Material::Imported));
+    assert_eq!(app.offset, 0);
 }

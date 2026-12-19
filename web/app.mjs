@@ -1,4 +1,11 @@
-import init, { captions, observe, source_state } from "./jsync.js";
+import init, {
+  captions,
+  observe,
+  source_state,
+  suzume_lesson,
+  version,
+} from "./jsync.js";
+import { DURATION_MS } from "./youtube.mjs";
 import { authorize, finishLogin, follow } from "./spotify.mjs";
 
 const el = (id) => document.getElementById(id);
@@ -44,6 +51,71 @@ el("detach").onclick = () => {
   detach();
   dialog.close();
 };
+function openSample(withPlayer) {
+  detach();
+  suzume_lesson();
+  dialog.close();
+  const name = "Suzume · RADWIMPS feat. Toaka";
+  status.textContent = name + " · Silent preview";
+  if (!withPlayer) return;
+
+  const host = el("youtube");
+  const frame = document.createElement("iframe");
+  frame.src = "./youtube.html";
+  frame.title = name + " · Official lyric video";
+  frame.allow = "fullscreen; picture-in-picture; encrypted-media";
+  frame.referrerPolicy = "strict-origin";
+  source = "youtube";
+  host.hidden = el("detach").hidden = false;
+  status.textContent = "Connecting to YouTube…";
+  observe("youtube", name, 0, DURATION_MS, 0, true);
+
+  function unavailable() {
+    detach();
+    showError(
+      "The YouTube player is unavailable. Close this menu to study silently, or retry the official lyric video.",
+    );
+  }
+  let connected = false;
+  function onClock(event) {
+    if (
+      event.origin !== location.origin ||
+      event.source !== frame.contentWindow ||
+      source !== "youtube"
+    )
+      return;
+    const data = event.data;
+    if (data?.type === "unavailable") return unavailable();
+    if (data?.type !== "clock") return;
+    const { position, length, rate } = data;
+    if (
+      ![position, length, rate].every(Number.isFinite) ||
+      Math.abs(length - DURATION_MS) > 900 ||
+      position < 0 ||
+      position > length ||
+      rate < 0
+    )
+      return;
+    if (!connected) {
+      connected = true;
+      clearTimeout(timeout);
+      status.textContent = name + " · YouTube";
+    }
+    observe("youtube", name, position, length, rate, true);
+  }
+
+  const timeout = setTimeout(unavailable, 20000);
+  stop = () => {
+    clearTimeout(timeout);
+    window.removeEventListener("message", onClock);
+    frame.remove();
+    host.hidden = true;
+  };
+  window.addEventListener("message", onClock);
+  host.append(frame);
+}
+el("watch").onclick = () => openSample(true);
+el("study").onclick = () => openSample(false);
 el("pick").onclick = () => el("media").click();
 function openCaptions(en) {
   if (dialog.open) dialog.close();
@@ -174,7 +246,12 @@ async function login() {
 
 window.jsyncAction = (name) => {
   if (name === "ready") {
-    login();
+    queueMicrotask(() => {
+      el("version").textContent = "v" + version();
+      if (isCallback) login();
+      else if (query.get("sample") === "suzume")
+        openSample(!query.has("silent"));
+    });
     return;
   }
   if (name === "preview") {

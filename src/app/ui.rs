@@ -1,4 +1,4 @@
-use super::{App, Message};
+use super::{App, Material, Message};
 use crate::{art::Art, lesson, timing::time};
 use iced::widget::{
     Space, button, canvas, column, container, progress_bar, responsive, row, slider, stack, text,
@@ -99,9 +99,11 @@ impl App {
     fn banner(&self, height: f32, narrow: bool) -> View<'_> {
         let source = match self.external {
             Some("File") => "LOCAL MEDIA",
+            Some("YouTube") => "YOUTUBE  /  OFFICIAL LYRIC VIDEO",
             Some("Player") => "WINDOWS PLAYER",
             Some(_) => "SPOTIFY",
-            None if self.demo => "PRACTICE  /  01",
+            None if matches!(self.material, Material::Practice) => "PRACTICE  /  01",
+            None if matches!(self.material, Material::Study(_)) => "SUZUME  /  SILENT PREVIEW",
             _ => "SILENT PREVIEW",
         };
         let title = &self.title;
@@ -231,7 +233,52 @@ impl App {
             }
         } else {
             if let Some(i) = current {
-                if self.demo {
+                if let Material::Study(study) = &self.material {
+                    if let Some(card) = &study.cards[i] {
+                        let readings = row![
+                            text(card.kana)
+                                .font(JA)
+                                .size(if narrow { 15 } else { 17 })
+                                .color(ACCENT),
+                            text(card.romanization)
+                                .size(if narrow { 15 } else { 17 })
+                                .color(MUTED)
+                        ]
+                        .spacing(12)
+                        .align_y(Center);
+                        let mut focus = column![
+                            readings,
+                            text(self.jp.cues[i].line.as_str())
+                                .font(JA)
+                                .size(if short {
+                                    26
+                                } else if narrow {
+                                    34
+                                } else {
+                                    40
+                                })
+                                .color(FG)
+                        ]
+                        .align_x(Center)
+                        .spacing(if short { 1 } else { 4 });
+                        if self.english {
+                            focus = focus
+                                .push(
+                                    text(card.gloss)
+                                        .size(if short { 16 } else { 20 })
+                                        .color(ACCENT),
+                                )
+                                .push(
+                                    text(card.note)
+                                        .shaping(iced::widget::text::Shaping::Advanced)
+                                        .center()
+                                        .size(if narrow || short { 14 } else { 17 })
+                                        .color(FG),
+                                );
+                        }
+                        reader = reader.push(focus);
+                    }
+                } else if matches!(self.material, Material::Practice) {
                     reader = reader.push(self.words(i, size.width, short))
                 } else {
                     let line = &self.jp.cues[i].line;
@@ -254,7 +301,15 @@ impl App {
                     );
                 }
             } else {
-                reader = reader.push(text("…").color(MUTED).size(22))
+                reader = reader.push(
+                    text(if matches!(self.material, Material::Study(_)) {
+                        "Instrumental"
+                    } else {
+                        "…"
+                    })
+                    .color(MUTED)
+                    .size(22),
+                )
             }
             if self.english
                 && let Some(line) = self.en.as_ref().and_then(|track| track.line(t))
@@ -266,7 +321,10 @@ impl App {
                         .color(FG),
                 )
             }
-            if !short && let Some(next) = self.jp.adjacent(t, true) {
+            if !short
+                && (!matches!(self.material, Material::Study(_)) || size.height > 560.)
+                && let Some(next) = self.jp.adjacent(t, true)
+            {
                 let preview = row![
                     text("NEXT").size(11).color(ACCENT),
                     text(next.line.as_str())
@@ -358,11 +416,11 @@ impl App {
             .into()
         };
         let mut options = row![].spacing(6);
-        if self.en.is_some() {
+        if self.en.is_some() || matches!(self.material, Material::Study(_)) {
             options = options.push(chip("EN", Message::English, self.english))
         }
         #[cfg(windows)]
-        if !self.demo {
+        if !matches!(self.material, Material::Practice) {
             options = options.push(chip(
                 if self.external.is_some() {
                     "Preview"
@@ -375,7 +433,13 @@ impl App {
                 self.external.is_some(),
             ));
         }
-        if !self.demo && (!cfg!(windows) || !narrow) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if matches!(self.material, Material::Practice) {
+            options = options.push(chip("Suzume", Message::Suzume, false));
+        }
+        if !matches!(self.material, Material::Practice)
+            && (!cfg!(windows) || !narrow || matches!(self.material, Material::Study(_)))
+        {
             options = options.push(chip("Demo", Message::Lesson, false));
         }
         if narrow {
@@ -402,8 +466,8 @@ impl App {
         let short = size.height < if narrow { 465. } else { 390. };
         let pad = if narrow { 12 } else { 24 };
         let mut body = column![self.header(narrow)].spacing(if short { 5 } else { 13 });
-        if !short {
-            let h = if self.external == Some("File") {
+        if !short && !(self.external == Some("YouTube") && size.height < 540.) {
+            let h = if matches!(self.external, Some("File" | "YouTube")) {
                 56.
             } else {
                 ((size.height - if narrow { 430. } else { 370. }) * 0.78).clamp(76., 238.)

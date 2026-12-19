@@ -9,6 +9,8 @@ const files = new Map([
   ["OFL.txt", "text/plain; charset=utf-8"],
   ["FiraSans-OFL.txt", "text/plain; charset=utf-8"],
   ["app.mjs", "text/javascript"],
+  ["youtube.html", "text/html; charset=utf-8"],
+  ["youtube.mjs", "text/javascript"],
   ["spotify.mjs", "text/javascript"],
   ["jsync.js", "text/javascript"],
   ["jsync_bg.wasm", "application/wasm"],
@@ -29,8 +31,9 @@ createServer(async (req, res) => {
         "Content-Type": files.get(name),
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "no-referrer",
-        "X-Frame-Options": "DENY",
+        "Referrer-Policy":
+          name === "youtube.html" ? "strict-origin" : "no-referrer",
+        "X-Frame-Options": name === "youtube.html" ? "SAMEORIGIN" : "DENY",
       })
       .end(body);
   } catch {

@@ -3,6 +3,7 @@
 mod app;
 mod art;
 mod lesson;
+mod suzume;
 mod timing;
 #[cfg(windows)]
 mod windows_media;

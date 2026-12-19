@@ -4,6 +4,16 @@ Read Japanese and English subtitles together while listening to music or watchin
 
 **Try the demo** using the website link in this repository’s About section. Press play to start the silent practice clock, or tap a word to jump to it. The original lesson includes rōmaji, short definitions and word timings.
 
+## Study with Suzume
+
+In the browser, choose **Sources** → **Official lyric video** to open [RADWIMPS’ Suzume feat. Toaka](https://www.youtube.com/watch?v=Xs0Lxif1u9E). Press play in the video. Japanese lyrics appear in the video and JSync shows a related word or grammar point below, with kana, rōmaji and an English explanation. Use **EN** to hide or reveal the explanation. Pause or seek in YouTube to review a passage.
+
+Four introductory cards lead into 37 notes timed to the changes in the on-screen text. The [lesson data](samples/suzume.tsv) uses frame numbers from the 24 fps lyric video. The first lyric screen begins at 0:37.750. These timings follow whole screens. A word may be sung later in the same screen.
+
+To link directly, append `?sample=suzume` to the site URL. This link and the video button load YouTube’s privacy-enhanced player with autoplay off. **Silent preview** and `?sample=suzume&silent` use a local practice clock without loading YouTube. On desktop, choose **Suzume** from the practice lesson or run `cargo run --locked -- --suzume`.
+
+The repository contains original study notes and timings. The video, music and lyrics remain with their respective rights holders and are excluded from the MIT license.
+
 ## Read your own captions
 
 1. Choose **Open JP** to load Japanese timed text. Choose **+ English** to add a translation. The compact controls are **JP** and **+ EN**.
@@ -38,7 +48,7 @@ For browser builds, development checks and deployment, see [Contributing](CONTRI
 
 ## Privacy and Spotify
 
-Media and subtitles stay on the device. The reader keeps them in memory for the session. The example lesson needs no sign-in.
+Imported media and subtitles stay on the device. The reader keeps them in memory for the session. The example lesson needs no sign-in.
 
 Spotify is optional and requires a public Client ID. The browser uses read-only authorization to check the current song and position. It does not obtain lyrics or control playback. See [Spotify setup](docs/spotify.md) for configuration, timing limitations and platform policies.
 

@@ -1,4 +1,4 @@
-use super::{App, Clock, Message};
+use super::{App, Clock, Material, Message};
 use crate::timing::MAX_BYTES;
 use iced::futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
 use std::cell::RefCell;
@@ -49,6 +49,16 @@ fn send(msg: Message) {
 }
 
 #[wasm_bindgen]
+pub fn version() -> String {
+    env!("CARGO_PKG_VERSION").into()
+}
+
+#[wasm_bindgen]
+pub fn suzume_lesson() {
+    send(Message::Suzume);
+}
+
+#[wasm_bindgen]
 pub fn captions(english: bool, name: String, data: String) {
     if data.len() <= MAX_BYTES {
         send(Message::Loaded(english, name, data))
@@ -90,7 +100,7 @@ impl App {
         if self.remote.track.is_none() {
             return;
         }
-        self.waiting = if self.demo {
+        self.waiting = if matches!(self.material, Material::Practice) {
             Some("Open Japanese subtitles for this track".into())
         } else if self.external == Some("Spotify") && self.remote.track != self.remote.bound {
             Some("Open a matching Japanese track".into())
@@ -118,7 +128,13 @@ impl App {
                 clock,
                 media,
             } => {
-                self.external = Some(if media { "File" } else { "Spotify" });
+                self.external = Some(if !media {
+                    "Spotify"
+                } else if id == "youtube" {
+                    "YouTube"
+                } else {
+                    "File"
+                });
                 self.remote.track = Some(id);
                 self.remote.name = name.chars().take(64).collect();
                 self.set_clock(clock);

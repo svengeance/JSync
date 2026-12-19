@@ -5,7 +5,7 @@ pub const MAX_BYTES: usize = 4 * 1024 * 1024;
 #[derive(Debug)]
 pub struct Cue {
     pub at: i64,
-    end: Option<i64>,
+    pub(crate) end: Option<i64>,
     pub line: String,
 }
 

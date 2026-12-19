@@ -7,7 +7,7 @@ mod web;
 #[cfg(windows)]
 use crate::windows_media;
 use crate::{
-    lesson,
+    lesson, suzume,
     timing::{Clock, Track},
 };
 
@@ -48,6 +48,7 @@ enum Message {
     Reset,
     English,
     Lesson,
+    Suzume,
     Open(bool),
     Loaded(bool, String, String),
     Error(String),
@@ -65,11 +66,17 @@ enum Message {
     Sources,
 }
 
+enum Material {
+    Practice,
+    Study(suzume::Study),
+    Imported,
+}
+
 struct App {
     jp: Track,
     en: Option<Track>,
     title: String,
-    demo: bool,
+    material: Material,
     english: bool,
     clock: Clock,
     position: i64,
@@ -113,7 +120,7 @@ impl App {
             jp,
             en: Some(en),
             title: "A walk to the sea".into(),
-            demo: true,
+            material: Material::Practice,
             english: true,
             clock,
             position: 2100,
@@ -143,9 +150,12 @@ impl App {
             });
             match source {
                 Some(path) if path == "--demo" => {}
+                Some(path) if path == "--suzume" => {
+                    let _ = app.update(Message::Suzume);
+                }
                 Some(path) => {
                     let _ = app.update(load_file(path.as_ref(), false));
-                    if !app.demo
+                    if matches!(app.material, Material::Imported)
                         && let Some(en) = args.next()
                     {
                         let _ = app.update(load_file(en.as_ref(), true));
@@ -162,8 +172,16 @@ impl App {
     fn subscription(&self) -> Subscription<Message> {
         let mut subscriptions = Vec::new();
         if self.clock.rate > 0. {
-            subscriptions
-                .push(iced::time::every(Duration::from_millis(100)).map(|_| Message::Tick));
+            subscriptions.push(
+                iced::time::every(Duration::from_millis(
+                    if matches!(self.material, Material::Study(_)) {
+                        40
+                    } else {
+                        100
+                    },
+                ))
+                .map(|_| Message::Tick),
+            );
         }
         #[cfg(windows)]
         if self.smoke {
@@ -222,7 +240,7 @@ impl App {
             self.english = true;
             return;
         }
-        self.demo = false;
+        self.material = Material::Imported;
         self.jp = track;
         self.en = None;
         self.offset = 0;
@@ -292,6 +310,16 @@ impl App {
             Offset(delta) => self.offset = (self.offset + delta).clamp(-5000, 5000),
             Reset => self.offset = 0,
             English => self.english = !self.english,
+            Suzume => {
+                let (track, study) = suzume::lesson();
+                self.material = Material::Study(study);
+                self.jp = track;
+                self.en = None;
+                self.title = suzume::TITLE.into();
+                self.english = true;
+                self.offset = 0;
+                self.preview(0, false);
+            }
             Lesson => {
                 #[cfg(target_arch = "wasm32")]
                 web::action("preview");
@@ -338,7 +366,7 @@ impl App {
             }
             #[cfg(windows)]
             Follow => {
-                if !self.demo {
+                if !matches!(self.material, Material::Practice) {
                     if self.external.is_some() {
                         let p = if self.waiting.is_some() {
                             self.jp.cues[0].at
