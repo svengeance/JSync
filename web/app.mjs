@@ -8,6 +8,8 @@ import init, {
   version,
 } from "./jsync.js";
 import { readGuideFile, savedGuide, rememberGuide } from "./guide.mjs";
+import { fetchSuzumeGuide } from "./suzume.mjs";
+import { downloadGuide, renderGuide } from "./reading.mjs";
 import { DURATION_MS } from "./youtube.mjs";
 import { authorize, finishLogin, follow } from "./spotify.mjs";
 
@@ -30,6 +32,7 @@ let generation = 0;
 let studying = false;
 function showError(reason) {
   samples.close();
+  reading.close();
   status.textContent = reason;
   if (!dialog.open) dialog.showModal();
 }
@@ -38,7 +41,7 @@ function detach() {
   stop?.();
   stop = undefined;
   source = "preview";
-  el("guide-drop").hidden = true;
+  el("guide-drop").hidden = !studying;
   if (url) {
     video.pause();
     video.removeAttribute("src");
@@ -69,18 +72,99 @@ el("detach").onclick = () => {
   dialog.close();
 };
 let privateLines = "";
+let builtIn = "";
+let guideRequest = 0;
+let pending;
+const reading = el("reading");
+const list = el("sentences-list");
+
+function getGuide() {
+  if (privateLines || builtIn) return Promise.resolve(privateLines || builtIn);
+  if (!pending) {
+    pending = fetchSuzumeGuide()
+      .then((text) => {
+        set_sentences(text, false);
+        builtIn = text;
+        return text;
+      })
+      .finally(() => {
+        pending = undefined;
+      });
+  }
+  return pending;
+}
+
+async function syncGuide() {
+  const attempt = ++guideRequest;
+  drop.hidden = false;
+  el("guide-state").textContent = "Loading lyrics and translations…";
+  try {
+    const text = await getGuide();
+    if (
+      attempt !== guideRequest ||
+      !studying ||
+      (privateLines && text !== privateLines)
+    )
+      return;
+    set_sentences(text, true);
+    delete el("guide-state").dataset.failed;
+    el("guide-state").textContent = "Lyrics & translations";
+  } catch {
+    if (attempt !== guideRequest || !studying || privateLines) return;
+    el("guide-state").dataset.failed = "true";
+    el("guide-state").textContent = "Lyrics unavailable. Open guide to retry.";
+  }
+}
+
+async function readAll() {
+  if (!reading.open) {
+    reading.showModal();
+    reading.scrollTop = 0;
+  }
+  el("watch-reading").textContent =
+    source === "youtube" ? "Back to video" : "Watch with guide";
+  el("reading-status").textContent = "Loading lyrics and translations…";
+  el("download-guide").disabled = true;
+  el("retry-guide").hidden = true;
+  try {
+    const text = await getGuide();
+    if (!reading.open) return;
+    renderGuide(list, text);
+    el("reading-status").textContent =
+      "Select a line for kana, rōmaji and phrase meanings.";
+    el("download-guide").disabled = false;
+    if (studying && el("guide-state").dataset.failed) syncGuide();
+  } catch {
+    if (!reading.open) return;
+    el("reading-status").textContent =
+      "The Japanese lyric source couldn’t load. Retry or open a saved .jsync guide in Samples.";
+    el("retry-guide").hidden = false;
+  }
+}
+
+el("read-guide").onclick =
+  el("show-guide").onclick =
+  el("retry-guide").onclick =
+    readAll;
+el("close-reading").onclick = () => reading.close();
+reading.onclose = () => list.replaceChildren();
+el("download-guide").onclick = () => downloadGuide(privateLines || builtIn);
+el("watch-reading").onclick = () => {
+  reading.close();
+  samples.close();
+  if (source !== "youtube") openSample(true);
+};
+
 function describeLines(saved) {
-  el("availability").textContent = privateLines
-    ? "Synced Japanese lyrics · English translations · Readings"
-    : "37 timed vocabulary notes · Lyrics in video";
   el("guide-summary").textContent = privateLines
-    ? "Your guide is ready. Use Lines and Notes to switch views without losing your place."
-    : "Add a .jsync guide to see each Japanese line, the English translation and word meanings under the video.";
+    ? "Your guide is ready. Switch between Lines and Notes without losing your place."
+    : "Read the whole song or follow the video line by line. Each phrase includes kana, rōmaji and an English meaning.";
   el("pick-lines").textContent = privateLines
     ? "Replace guide"
     : "Upload guide";
   el("forget").hidden = !privateLines;
-  el("guide-drop").hidden = source !== "youtube" || !!privateLines;
+  if (studying && privateLines)
+    el("guide-state").textContent = "Lyrics & translations";
   el("line-status").textContent = privateLines
     ? saved
       ? "Full sentences saved in this browser."
@@ -92,17 +176,14 @@ function loadLines(text) {
   set_sentences(text, true);
   privateLines = text;
 }
-function restoreLines(activate) {
+function restoreLines() {
+  if (privateLines) return;
   try {
-    if (privateLines) {
-      if (activate) set_sentences(privateLines, true);
-      return;
-    }
     const local = el("preload");
     const data = local ? local.textContent : savedGuide(localStorage);
     local?.remove();
     if (!data) return;
-    set_sentences(data, activate);
+    set_sentences(data, false);
     privateLines = data;
     el("remember").checked = !local;
     describeLines(!local);
@@ -116,7 +197,7 @@ function restoreLines(activate) {
 function pickLines() {
   el("sentences").click();
 }
-el("pick-lines").onclick = el("upload-guide").onclick = pickLines;
+el("pick-lines").onclick = pickLines;
 el("sentences").onchange = (event) => {
   const file = event.target.files[0];
   event.target.value = "";
@@ -190,6 +271,7 @@ el("forget").onclick = () => {
   try {
     rememberGuide(localStorage, "");
     describeLines(false);
+    if (studying) syncGuide();
   } catch {
     showError(
       "Cleared from this page. Check site storage to clear any saved copy.",
@@ -200,7 +282,8 @@ function openSample(withPlayer) {
   detach();
   studying = true;
   suzume_lesson();
-  restoreLines(true);
+  restoreLines();
+  syncGuide();
   samples.close();
   dialog.close();
   const name = "Suzume · RADWIMPS feat. Toaka";
@@ -214,7 +297,6 @@ function openSample(withPlayer) {
   frame.allow = "fullscreen; picture-in-picture; encrypted-media";
   frame.referrerPolicy = "strict-origin";
   source = "youtube";
-  drop.hidden = !!privateLines;
   host.hidden = el("detach").hidden = false;
   status.textContent = "Connecting to YouTube…";
   observe("youtube", name, 0, DURATION_MS, 0, true);
@@ -278,6 +360,7 @@ for (const lang of ["jp", "en"]) {
       el("paste").focus();
       return;
     }
+    if (lang === "jp") guideRequest++;
     captions(lang === "en", "Pasted captions.lrc", el("paste").value);
     el("paste").value = "";
     dialog.close();
@@ -287,8 +370,8 @@ el("media").onchange = (e) => {
   const file = e.target.files[0];
   if (!file) return;
   e.target.value = "";
-  detach();
   studying = false;
+  detach();
   source = "media";
   mediaName = file.name;
   url = URL.createObjectURL(file);
@@ -342,6 +425,7 @@ el("file").onchange = async (e) => {
     const data = new TextDecoder("utf-8", { fatal: true }).decode(
       await file.arrayBuffer(),
     );
+    if (!en) guideRequest++;
     captions(en, file.name, data);
     if (dialog.open) dialog.close();
   } catch {
@@ -402,8 +486,10 @@ window.jsyncAction = (name) => {
       else if (query.get("sample") === "suzume")
         openSample(!query.has("silent"));
       else {
-        restoreLines(false);
-        if (query.get("playlist") === "samples") showSamples();
+        restoreLines();
+        if (query.get("guide") === "suzume") readAll();
+        else if (!query.has("sample") || query.get("playlist") === "samples")
+          showSamples();
       }
     });
     return;
@@ -414,7 +500,7 @@ window.jsyncAction = (name) => {
     return;
   }
   if (name === "lines") {
-    pickLines();
+    readAll();
     return;
   }
   if (name === "samples") {

@@ -362,7 +362,8 @@ impl App {
                                         .color(FG),
                                 );
                         }
-                        if study.sentences.is_none()
+                        if !cfg!(target_arch = "wasm32")
+                            && study.sentences.is_none()
                             && self.external != Some("YouTube")
                             && size.height > 335.
                         {

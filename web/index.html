@@ -15,7 +15,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'"
+      content="default-src 'self'; connect-src 'self' https://lrclib.net https://accounts.spotify.com https://api.spotify.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'"
     />
     <title>JSync · Japanese reader</title>
     <style>
@@ -84,7 +84,7 @@
         outline: 2px dashed #ffa58b;
         outline-offset: -5px;
       }
-      #upload-guide {
+      #guide-drop button {
         min-height: 36px;
         padding: 7px 13px;
         flex-shrink: 0;
@@ -206,6 +206,108 @@
       #line-status {
         margin-top: 14px;
       }
+      #reading {
+        width: min(96vw, 760px);
+        max-height: 90dvh;
+        padding: 0 22px 20px;
+        overflow-wrap: anywhere;
+      }
+      #reading header {
+        background: #1d1e2b;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 20px 0 14px;
+        border-bottom: 1px solid #393b4d;
+      }
+      #reading h1 {
+        margin: 4px 0 12px;
+      }
+      #close-reading {
+        float: right;
+      }
+      #reading-status {
+        margin: 12px 0;
+      }
+      #reading button:disabled {
+        opacity: 0.5;
+      }
+      #sentences-list details {
+        border-top: 1px solid #393b4d;
+        padding: 14px 0;
+      }
+      #sentences-list summary {
+        display: grid;
+        grid-template-columns: 46px 1fr 16px;
+        align-items: baseline;
+        gap: 5px;
+        margin: 0;
+        list-style: none;
+      }
+      #sentences-list summary::-webkit-details-marker {
+        display: none;
+      }
+      #sentences-list summary::after {
+        content: "+";
+        color: #ffa58b;
+        grid-column: 3;
+        grid-row: 1;
+      }
+      #sentences-list details[open] summary::after {
+        content: "−";
+      }
+      #sentences-list time {
+        color: #98d7c4;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      #sentences-list summary span[lang="ja"] {
+        font-size: clamp(17px, 3vw, 21px);
+      }
+      #sentences-list summary span:last-child {
+        grid-column: 2;
+        color: #ffc0a9;
+        font-size: 15px;
+      }
+      .phrases {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+      }
+      .phrases > div {
+        display: grid;
+        text-align: center;
+        align-content: start;
+        max-width: 100%;
+        padding: 7px 10px;
+        background: #2a2c3c;
+        border-radius: 10px;
+        font-size: 14px;
+      }
+      .phrases small {
+        color: #ffa58b;
+        font-size: 13px;
+      }
+      .phrases strong {
+        font-weight: 500;
+        font-size: 21px;
+      }
+      .phrases span {
+        color: #c1c6dc;
+      }
+      @media (max-width: 500px) {
+        #reading {
+          padding: 0 13px 10px;
+        }
+        #reading .choices button {
+          font-size: 13px;
+          padding: 8px;
+        }
+        #reading .eyebrow {
+          font-size: 9px;
+        }
+      }
       #samples {
         width: min(94vw, 515px);
       }
@@ -288,14 +390,10 @@
     <video id="video" hidden playsinline controls preload="metadata"></video>
     <div id="youtube" hidden></div>
     <div hidden id="guide-drop">
-      <span
-        >Full lyrics &amp; translations
-        <small
-          >· Drop a .jsync file here or choose one. It stays on this
-          device.</small
-        ></span
+      <span id="guide-state" role="status"
+        >Loading lyrics and translations…</span
       >
-      <button id="upload-guide" class="accent">Upload guide</button>
+      <button id="show-guide">Read guide</button>
     </div>
     <main><div id="iced">Opening JSync…</div></main>
     <input
@@ -313,6 +411,20 @@
       style="display: none"
     />
     <input type="file" id="sentences" accept=".jsync" style="display: none" />
+    <dialog id="reading" aria-labelledby="reading-title">
+      <header>
+        <button id="close-reading">Done</button>
+        <div class="eyebrow">SUZUME · RADWIMPS FEAT. TOAKA</div>
+        <h1 id="reading-title">Lyrics &amp; translations</h1>
+        <div class="choices">
+          <button id="watch-reading" class="accent">Watch with guide</button>
+          <button id="download-guide" disabled>Download .jsync</button>
+        </div>
+      </header>
+      <p id="reading-status" role="status">Loading the guide…</p>
+      <button id="retry-guide" hidden>Retry</button>
+      <div id="sentences-list"></div>
+    </dialog>
     <dialog id="samples" aria-labelledby="playlist-title">
       <button id="close-samples">Done</button>
       <div class="eyebrow">PLAYLIST · 2 LESSONS</div>
@@ -327,29 +439,31 @@
           <time>3:56</time>
         </div>
         <p class="timing" id="availability">
-          37 timed vocabulary notes · Lyrics in video
+          Synced Japanese lyrics · English translations · Readings
         </p>
         <p id="guide-summary">
-          Add a .jsync guide to see each Japanese line, the English translation
-          and word meanings under the video.
+          Read the whole song or follow the video line by line. Each phrase
+          includes kana, rōmaji and an English meaning.
         </p>
         <div class="choices">
-          <button id="watch" class="accent">Official lyric video</button>
-          <button id="pick-lines">Upload guide</button>
+          <button id="watch" class="accent">Watch with guide</button>
+          <button id="read-guide">Read guide</button>
           <button id="study">Silent preview</button>
         </div>
         <p class="player-note">
-          Video uses YouTube. Your guide stays on this device.
+          Lyrics load from LRCLIB. The official video opens on YouTube’s
+          embedded player.
         </p>
         <details id="guide-options">
-          <summary>Guide settings and paste</summary>
+          <summary>Use a different guide</summary>
           <p id="line-status">Your file stays on this device.</p>
           <label class="save-option"
             ><input type="checkbox" id="remember" />Remember this guide in this
             browser</label
           >
           <div class="choices">
-            <button id="forget" hidden>Remove guide</button>
+            <button id="pick-lines">Upload guide</button>
+            <button id="forget" hidden>Use built-in guide</button>
           </div>
           <details class="paste-lines">
             <summary>Paste a .jsync guide</summary>

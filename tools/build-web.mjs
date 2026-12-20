@@ -46,6 +46,8 @@ for (const file of [
   "icon.svg",
   "app.mjs",
   "guide.mjs",
+  "suzume.mjs",
+  "reading.mjs",
   "spotify.mjs",
   "youtube.html",
   "youtube.mjs",
@@ -55,4 +57,5 @@ for (const file of [
 for (const file of ["OFL.txt", "FiraSans-OFL.txt"]) {
   copyFileSync(join("assets", file), join(out, file));
 }
+copyFileSync("samples/suzume-guide.json", join(out, "suzume-guide.json"));
 copyFileSync("LICENSE", join(out, "LICENSE.txt"));

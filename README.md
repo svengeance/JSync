@@ -2,23 +2,28 @@
 
 Read Japanese and English subtitles together while listening to music or watching video. JSync follows the playback clock and shows the current line, its translation and the next Japanese line. The desktop app and browser version share a Rust and [Iced](https://iced.rs/) interface.
 
-**Try the demo** using the website link in this repository’s About section. Press play to start the silent practice clock, or tap a word to jump to it. The original lesson includes rōmaji, short definitions and word timings.
+**Open the website** using the link in this repository’s About section. The Samples playlist opens first. Select **Read guide** to see Suzume’s Japanese lyrics and English translations, or **Watch with guide** to follow the official lyric video. No sign-in or file is needed.
 
 ## Samples playlist
 
-Open **Samples** in the browser or append `?playlist=samples` to the site URL. Each entry shows its duration and the timing and translations available in this browser. **A walk to the sea** includes six translated lines with word timing. **Suzume** includes a lyric video and timed vocabulary, and supports a private sentence guide.
+**A walk to the sea** is an original, silent dialogue with six translated lines. Start the practice clock or tap a word to jump to it.
 
-### Study with Suzume
+**Suzume** pairs [RADWIMPS’ official video](https://www.youtube.com/watch?v=Xs0Lxif1u9E) with a timed study guide. Each Japanese line has an English translation. Expand a line to see kana, rōmaji and the meaning of each phrase. **Download .jsync** saves the assembled guide for local use.
 
-Choose **Samples** → **Official lyric video** to open [RADWIMPS’ Suzume feat. Toaka](https://www.youtube.com/watch?v=Xs0Lxif1u9E). Press play in the video. Japanese lyrics appear in the video and JSync shows a related word or grammar point below, with kana, rōmaji and an English explanation. Use **EN** to hide or reveal the explanation. Pause or seek in YouTube to review a passage.
+Use the YouTube controls to play, pause or seek. The panel below the video follows the player. Select **Notes** to see vocabulary and grammar tips, **Lines** to resume the full guide, and **EN** to hide or show English. **Silent preview** uses a practice clock without opening YouTube.
 
-Choose **Upload guide** in the playlist or drop a [`.jsync` guide](docs/guides.md) below the player. The reader shows the complete Japanese line, an English translation and each word or phrase with kana, rōmaji and a meaning. Select **Notes** or **Lines** to change views without restarting the video. In **Guide settings and paste**, you can paste a guide, remember it in this browser or remove it.
+The browser requests [LRCLIB record 23016204](https://lrclib.net/api/get/23016204) when you open Suzume. It pairs that Japanese text with the [translations and vocabulary](samples/suzume-guide.json). The guide follows [changes in the video text](samples/suzume.tsv) at 24 frames per second. The first verse starts at 0:37.750. Timing follows each screen, so a word can be sung later in the same screen.
 
-Four introductory cards lead into 37 notes timed to the changes in the on-screen text. The [lesson data](samples/suzume.tsv) uses frame numbers from the 24 fps lyric video. The first lyric screen begins at 0:37.750. These timings follow whole screens. A word may be sung later in the same screen.
+If LRCLIB is unavailable, the vocabulary notes still work. Retry from **Read guide** or open a [saved guide](docs/guides.md) under **Use a different guide**. On desktop, run `cargo run --locked -- Suzume.jsync` with a downloaded guide, or use `--suzume` for the included notes.
 
-To link directly, append `?sample=suzume` to the site URL. This link and the video button load YouTube’s privacy-enhanced player with autoplay off. **Silent preview** and `?sample=suzume&silent` use a local practice clock without loading YouTube. On desktop, choose **Suzume** from the practice lesson or run `cargo run --locked -- --suzume`.
+| Link suffix | Opens |
+| --- | --- |
+| `?guide=suzume` | Full bilingual guide |
+| `?sample=suzume` | Official lyric video and synced guide, autoplay off |
+| `?sample=suzume&silent` | Silent practice with the guide |
+| `?playlist=samples` | Both lessons |
 
-The repository contains original study notes and timings. The video, music and lyrics remain with their respective rights holders and are excluded from the MIT license.
+The repository contains study materials and timings. The video, music and lyrics remain with their respective rights holders and are excluded from the MIT license.
 
 ## Read your own captions
 

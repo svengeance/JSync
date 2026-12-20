@@ -1,8 +1,8 @@
 # Sentence guides
 
-A `.jsync` guide pairs sentence translations with the frames in a lesson. Version 1 supports the official Suzume lyric video. The playlist shows which materials are available, including any guide opened in the current browser.
+Choose **Read guide** in the Samples playlist. The browser combines Japanese text from LRCLIB with the included English translations, readings and video timing. Choose **Download .jsync** to save a local copy for later or to open it on the desktop.
 
-In **Samples**, choose **Upload guide**. To keep it for later visits, select **Guide settings and paste** → **Remember this guide in this browser**. **Remove guide** removes the browser copy and leaves the original file in place. JSync reads the file locally. The video comes from YouTube.
+To use a custom file, open **Samples** → **Use a different guide** → **Upload guide**. The reader checks that the guide matches the video before switching. Select **Remember this guide in this browser** to keep that override across visits. **Use built-in guide** removes the browser copy and restores automatic loading. This leaves the original file in place.
 
 ## File format
 
