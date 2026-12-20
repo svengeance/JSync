@@ -88,12 +88,7 @@ impl App {
         }
         if let Material::Study(study) = &self.material {
             tools = tools.push(chip(
-                match (&study.sentences, study.show_lines) {
-                    (None, _) if narrow => "Guide",
-                    (None, _) => "Open guide",
-                    (_, true) => "Notes",
-                    (_, false) => "Lines",
-                },
+                if study.show_lines { "Notes" } else { "Lines" },
                 Message::Lines,
                 study.show_lines,
             ));
@@ -316,7 +311,7 @@ impl App {
             if let Some(i) = current {
                 if let Material::Study(study) = &self.material {
                     if study.show_lines
-                        && let Some(line) = study.sentences.as_ref().and_then(|lines| lines.at(i))
+                        && let Some(line) = study.sentences.at(i)
                     {
                         return self.sentence(line, size);
                     }
@@ -361,22 +356,6 @@ impl App {
                                         .size(if narrow || short { 14 } else { 17 })
                                         .color(FG),
                                 );
-                        }
-                        if !cfg!(target_arch = "wasm32")
-                            && study.sentences.is_none()
-                            && self.external != Some("YouTube")
-                            && size.height > 335.
-                        {
-                            focus = focus.push(
-                                text(if size.width < 720. {
-                                    "Guide opens a .jsync file with full sentences"
-                                } else {
-                                    "For full sentences, choose Open guide and select a .jsync file"
-                                })
-                                .size(13)
-                                .color(MUTED)
-                                .center(),
-                            );
                         }
                         reader = reader.push(focus);
                     }

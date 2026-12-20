@@ -12,9 +12,9 @@ Read Japanese and English subtitles together while listening to music or watchin
 
 Use the YouTube controls to play, pause or seek. The panel below the video follows the player. Select **Notes** to see vocabulary and grammar tips, **Lines** to resume the full guide, and **EN** to hide or show English. **Silent preview** uses a practice clock without opening YouTube.
 
-The browser requests [LRCLIB record 23016204](https://lrclib.net/api/get/23016204) when you open Suzume. It pairs that Japanese text with the [translations and vocabulary](samples/suzume-guide.json). The guide follows [changes in the video text](samples/suzume.tsv) at 24 frames per second. The first verse starts at 0:37.750. Timing follows each screen, so a word can be sung later in the same screen.
+The [bundled guide](samples/suzume.jsync) pairs Japanese text sourced from [LRCLIB record 23016204](https://lrclib.net/api/get/23016204) with translations, readings and phrase meanings. Both the desktop and web builds include the same snapshot. Reading and silent practice make no requests to LRCLIB. The guide follows [changes in the video text](samples/suzume.tsv) at 24 frames per second. The first verse starts at 0:37.750. Timing follows each screen, so a word can be sung later in the same screen.
 
-If LRCLIB is unavailable, the vocabulary notes still work. Retry from **Read guide** or open a [saved guide](docs/guides.md) under **Use a different guide**. On desktop, run `cargo run --locked -- Suzume.jsync` with a downloaded guide, or use `--suzume` for the included notes.
+On desktop, run `cargo run --locked -- --suzume` to open the built-in guide. To use a [custom guide](docs/guides.md), pass its path in place of `--suzume` or choose **Use a different guide** in the browser.
 
 | Link suffix | Opens |
 | --- | --- |

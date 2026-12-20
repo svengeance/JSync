@@ -57,5 +57,4 @@ for (const file of [
 for (const file of ["OFL.txt", "FiraSans-OFL.txt"]) {
   copyFileSync(join("assets", file), join(out, file));
 }
-copyFileSync("samples/suzume-guide.json", join(out, "suzume-guide.json"));
 copyFileSync("LICENSE", join(out, "LICENSE.txt"));

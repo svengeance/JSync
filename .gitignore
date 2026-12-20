@@ -18,6 +18,7 @@ Thumbs.db
 *.vtt
 *.lrc
 *.jsync
+!/samples/suzume.jsync
 *.mp3
 *.m4a
 *.mp4

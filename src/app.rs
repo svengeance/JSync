@@ -49,7 +49,7 @@ enum Message {
     English,
     Lesson,
     Suzume,
-    Sentences(Option<suzume::Sentences>),
+    Sentences(suzume::Sentences),
     Lines,
     Open(bool),
     Loaded(bool, String, String),
@@ -235,7 +235,7 @@ impl App {
         if !english && name.to_ascii_lowercase().ends_with(".jsync") {
             match suzume::Sentences::parse(data) {
                 Ok(lines) => {
-                    let _ = self.update(Message::Sentences(Some(lines)));
+                    let _ = self.update(Message::Sentences(lines));
                 }
                 Err(reason) => self.error = Some(reason.into()),
             }
@@ -334,7 +334,7 @@ impl App {
                 self.preview(0, false);
             }
             Sentences(lines) => {
-                if lines.is_some() && !matches!(self.material, Material::Study(_)) {
+                if !matches!(self.material, Material::Study(_)) {
                     let previous = (self.clock, self.position, self.external);
                     let _ = self.update(Suzume);
                     if previous.2 == Some("YouTube") {
@@ -342,21 +342,14 @@ impl App {
                     }
                 }
                 if let Material::Study(study) = &mut self.material {
-                    study.show_lines = lines.is_some();
+                    study.show_lines = true;
                     study.sentences = lines;
                     self.en = None;
                 }
             }
             Lines => {
                 if let Material::Study(study) = &mut self.material {
-                    if study.sentences.is_some() {
-                        study.show_lines = !study.show_lines;
-                    } else {
-                        #[cfg(target_arch = "wasm32")]
-                        web::action("lines");
-                        #[cfg(not(target_arch = "wasm32"))]
-                        return self.update(Open(false));
-                    }
+                    study.show_lines = !study.show_lines;
                 }
             }
             Lesson => {

@@ -10,7 +10,6 @@ const files = new Map([
   ["FiraSans-OFL.txt", "text/plain; charset=utf-8"],
   ["reading.mjs", "text/javascript"],
   ["suzume.mjs", "text/javascript"],
-  ["suzume-guide.json", "application/json"],
   ["guide.mjs", "text/javascript"],
   ["app.mjs", "text/javascript"],
   ["youtube.html", "text/html; charset=utf-8"],

@@ -4,11 +4,11 @@ import init, {
   practice_lesson,
   source_state,
   set_sentences,
+  suzume_guide,
   suzume_lesson,
   version,
 } from "./jsync.js";
 import { readGuideFile, savedGuide, rememberGuide } from "./guide.mjs";
-import { fetchSuzumeGuide } from "./suzume.mjs";
 import { downloadGuide, renderGuide } from "./reading.mjs";
 import { DURATION_MS } from "./youtube.mjs";
 import { authorize, finishLogin, follow } from "./spotify.mjs";
@@ -72,83 +72,27 @@ el("detach").onclick = () => {
   dialog.close();
 };
 let privateLines = "";
-let builtIn = "";
-let guideRequest = 0;
-let pending;
 const reading = el("reading");
 const list = el("sentences-list");
 
 function getGuide() {
-  if (privateLines || builtIn) return Promise.resolve(privateLines || builtIn);
-  if (!pending) {
-    pending = fetchSuzumeGuide()
-      .then((text) => {
-        set_sentences(text, false);
-        builtIn = text;
-        return text;
-      })
-      .finally(() => {
-        pending = undefined;
-      });
-  }
-  return pending;
+  return privateLines || suzume_guide();
 }
 
-async function syncGuide() {
-  const attempt = ++guideRequest;
-  drop.hidden = false;
-  el("guide-state").textContent = "Loading lyrics and translations…";
-  try {
-    const text = await getGuide();
-    if (
-      attempt !== guideRequest ||
-      !studying ||
-      (privateLines && text !== privateLines)
-    )
-      return;
-    set_sentences(text, true);
-    delete el("guide-state").dataset.failed;
-    el("guide-state").textContent = "Lyrics & translations";
-  } catch {
-    if (attempt !== guideRequest || !studying || privateLines) return;
-    el("guide-state").dataset.failed = "true";
-    el("guide-state").textContent = "Lyrics unavailable. Open guide to retry.";
-  }
-}
-
-async function readAll() {
+function readAll() {
   if (!reading.open) {
     reading.showModal();
     reading.scrollTop = 0;
   }
   el("watch-reading").textContent =
     source === "youtube" ? "Back to video" : "Watch with guide";
-  el("reading-status").textContent = "Loading lyrics and translations…";
-  el("download-guide").disabled = true;
-  el("retry-guide").hidden = true;
-  try {
-    const text = await getGuide();
-    if (!reading.open) return;
-    renderGuide(list, text);
-    el("reading-status").textContent =
-      "Select a line for kana, rōmaji and phrase meanings.";
-    el("download-guide").disabled = false;
-    if (studying && el("guide-state").dataset.failed) syncGuide();
-  } catch {
-    if (!reading.open) return;
-    el("reading-status").textContent =
-      "The Japanese lyric source couldn’t load. Retry or open a saved .jsync guide in Samples.";
-    el("retry-guide").hidden = false;
-  }
+  renderGuide(list, getGuide());
 }
 
-el("read-guide").onclick =
-  el("show-guide").onclick =
-  el("retry-guide").onclick =
-    readAll;
+el("read-guide").onclick = el("show-guide").onclick = readAll;
 el("close-reading").onclick = () => reading.close();
 reading.onclose = () => list.replaceChildren();
-el("download-guide").onclick = () => downloadGuide(privateLines || builtIn);
+el("download-guide").onclick = () => downloadGuide(getGuide());
 el("watch-reading").onclick = () => {
   reading.close();
   samples.close();
@@ -163,8 +107,6 @@ function describeLines(saved) {
     ? "Replace guide"
     : "Upload guide";
   el("forget").hidden = !privateLines;
-  if (studying && privateLines)
-    el("guide-state").textContent = "Lyrics & translations";
   el("line-status").textContent = privateLines
     ? saved
       ? "Full sentences saved in this browser."
@@ -266,12 +208,11 @@ el("use-lines").onclick = () => {
 };
 el("forget").onclick = () => {
   privateLines = "";
-  set_sentences("", true);
+  if (studying) set_sentences(getGuide(), true);
   el("remember").checked = false;
   try {
     rememberGuide(localStorage, "");
     describeLines(false);
-    if (studying) syncGuide();
   } catch {
     showError(
       "Cleared from this page. Check site storage to clear any saved copy.",
@@ -283,7 +224,8 @@ function openSample(withPlayer) {
   studying = true;
   suzume_lesson();
   restoreLines();
-  syncGuide();
+  if (privateLines) set_sentences(privateLines, true);
+  drop.hidden = false;
   samples.close();
   dialog.close();
   const name = "Suzume · RADWIMPS feat. Toaka";
@@ -360,7 +302,6 @@ for (const lang of ["jp", "en"]) {
       el("paste").focus();
       return;
     }
-    if (lang === "jp") guideRequest++;
     captions(lang === "en", "Pasted captions.lrc", el("paste").value);
     el("paste").value = "";
     dialog.close();
@@ -425,7 +366,6 @@ el("file").onchange = async (e) => {
     const data = new TextDecoder("utf-8", { fatal: true }).decode(
       await file.arrayBuffer(),
     );
-    if (!en) guideRequest++;
     captions(en, file.name, data);
     if (dialog.open) dialog.close();
   } catch {
@@ -497,10 +437,6 @@ window.jsyncAction = (name) => {
   if (name === "preview") {
     studying = false;
     detach();
-    return;
-  }
-  if (name === "lines") {
-    readAll();
     return;
   }
   if (name === "samples") {

@@ -1,11 +1,12 @@
 //! Study notes aligned to the official lyric video, measured at 24 frames/s.
-//! One-column rows clear the card. No audio or lyric text is embedded here.
+//! One-column rows clear the card and the corresponding sentence.
 mod sentences;
 use crate::timing::{Cue, Track};
 pub use sentences::{Sentence, Sentences};
 
 pub const LENGTH_MS: i64 = 236_380;
 pub const TITLE: &str = "Suzume · RADWIMPS feat. Toaka";
+pub const GUIDE: &str = include_str!("../samples/suzume.jsync");
 const DATA: &str = include_str!("../samples/suzume.tsv");
 
 #[derive(Debug)]
@@ -19,7 +20,7 @@ pub struct Card {
 pub struct Study {
     // The card index is the cue index, including blanks between sections.
     pub cards: Vec<Option<Card>>,
-    pub sentences: Option<Sentences>,
+    pub sentences: Sentences,
     pub show_lines: bool,
 }
 
@@ -55,8 +56,8 @@ pub fn lesson() -> (Track, Study) {
         },
         Study {
             cards,
-            sentences: None,
-            show_lines: false,
+            sentences: Sentences::parse(GUIDE).expect("valid bundled Suzume guide"),
+            show_lines: true,
         },
     )
 }
@@ -67,11 +68,13 @@ mod tests {
     #[test]
     fn every_screen_has_a_reading_and_an_explanation() {
         let (jp, study) = lesson();
+        assert!(study.show_lines);
         assert_eq!(jp.cues.len(), study.cards.len());
         assert_eq!(study.cards.iter().flatten().count(), 4 + 37);
         assert!(jp.cues.windows(2).all(|pair| pair[0].at < pair[1].at));
         for (i, c) in jp.cues.iter().enumerate() {
             assert!(c.at < jp.length);
+            assert_eq!(study.sentences.at(i).is_some(), study.cards[i].is_some());
             if let Some(card) = &study.cards[i] {
                 assert_eq!(jp.index(c.at), Some(i));
                 assert!(

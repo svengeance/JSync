@@ -15,7 +15,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self' https://lrclib.net https://accounts.spotify.com https://api.spotify.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'"
+      content="default-src 'self'; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; form-action 'none'; base-uri 'none'"
     />
     <title>JSync · Japanese reader</title>
     <style>
@@ -226,11 +226,8 @@
       #close-reading {
         float: right;
       }
-      #reading-status {
+      #reading > p {
         margin: 12px 0;
-      }
-      #reading button:disabled {
-        opacity: 0.5;
       }
       #sentences-list details {
         border-top: 1px solid #393b4d;
@@ -390,9 +387,7 @@
     <video id="video" hidden playsinline controls preload="metadata"></video>
     <div id="youtube" hidden></div>
     <div hidden id="guide-drop">
-      <span id="guide-state" role="status"
-        >Loading lyrics and translations…</span
-      >
+      <span>Lyrics &amp; translations</span>
       <button id="show-guide">Read guide</button>
     </div>
     <main><div id="iced">Opening JSync…</div></main>
@@ -418,11 +413,10 @@
         <h1 id="reading-title">Lyrics &amp; translations</h1>
         <div class="choices">
           <button id="watch-reading" class="accent">Watch with guide</button>
-          <button id="download-guide" disabled>Download .jsync</button>
+          <button id="download-guide">Download .jsync</button>
         </div>
       </header>
-      <p id="reading-status" role="status">Loading the guide…</p>
-      <button id="retry-guide" hidden>Retry</button>
+      <p>Select a line for kana, rōmaji and phrase meanings.</p>
       <div id="sentences-list"></div>
     </dialog>
     <dialog id="samples" aria-labelledby="playlist-title">
@@ -451,8 +445,7 @@
           <button id="study">Silent preview</button>
         </div>
         <p class="player-note">
-          Lyrics load from LRCLIB. The official video opens on YouTube’s
-          embedded player.
+          The guide is included with JSync. The official video plays on YouTube.
         </p>
         <details id="guide-options">
           <summary>Use a different guide</summary>

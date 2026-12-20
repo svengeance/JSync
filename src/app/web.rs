@@ -64,12 +64,13 @@ pub fn suzume_lesson() {
 }
 
 #[wasm_bindgen]
+pub fn suzume_guide() -> String {
+    crate::suzume::GUIDE.into()
+}
+
+#[wasm_bindgen]
 pub fn set_sentences(data: &str, activate: bool) -> Result<(), JsValue> {
-    let lines = if data.is_empty() {
-        None
-    } else {
-        Some(crate::suzume::Sentences::parse(data).map_err(JsValue::from_str)?)
-    };
+    let lines = crate::suzume::Sentences::parse(data).map_err(JsValue::from_str)?;
     if activate {
         send(Message::Sentences(lines));
     }

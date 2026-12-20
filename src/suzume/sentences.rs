@@ -1,4 +1,4 @@
-//! A private sentence can span several consecutive screens of the same video.
+//! A sentence can span several consecutive screens of the same video.
 use std::sync::Arc;
 
 use super::DATA;

@@ -1,8 +1,8 @@
 # Sentence guides
 
-Choose **Read guide** in the Samples playlist. The browser combines Japanese text from LRCLIB with the included English translations, readings and video timing. Choose **Download .jsync** to save a local copy for later or to open it on the desktop.
+Choose **Read guide** in the Samples playlist. The [built-in guide](../samples/suzume.jsync) includes the Japanese text, English translations, readings and video timing. It works as soon as the reader loads. Choose **Download .jsync** to save a copy of the current guide.
 
-To use a custom file, open **Samples** → **Use a different guide** → **Upload guide**. The reader checks that the guide matches the video before switching. Select **Remember this guide in this browser** to keep that override across visits. **Use built-in guide** removes the browser copy and restores automatic loading. This leaves the original file in place.
+To use a custom file, open **Samples** → **Use a different guide** → **Upload guide**. The reader checks that the guide matches the video before switching. Select **Remember this guide in this browser** to keep that override across visits. **Use built-in guide** removes the browser copy and restores the bundled guide. This leaves the original file in place.
 
 ## File format
 

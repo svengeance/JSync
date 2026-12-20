@@ -9,7 +9,7 @@ Use stable Rust with rustfmt and Clippy. Browser development also needs Node.js 
 | `src/timing.rs` | Timed text parsing, cue lookup and the playback clock |
 | `src/app.rs` and `src/app/` | Shared Iced state, user interface, tests and browser messages |
 | `src/art.rs` and `src/lesson.rs` | Original illustration and lesson |
-| `src/suzume.rs` and `samples/suzume.tsv` | Study cards, frame timing and lesson checks |
+| `src/suzume.rs` and `samples/` | Study cards, frame timing, bundled sentence guide and lesson checks |
 | `src/windows_media.rs` | Read-only Windows media session adapter |
 | `web/` | Browser entry point, local media, YouTube clock and Spotify authorization |
 | `tests/` | Browser integration logic tested with simulated responses |
@@ -42,7 +42,9 @@ node tools/serve.mjs
 
 Open [the local preview](http://127.0.0.1:8765/). The server listens on loopback and serves the application files from `dist/web/`. Rebuild after changing the Rust or browser sources and reload the page. Test wide, short and phone-sized layouts. Verify the preview clock, line navigation, language toggle and caption delay.
 
-For the Suzume lesson, record the first visible frame of each screen at 24 fps, starting from frame zero. Use a frame number alone to clear the card. Keep the first four introductory cards separate from the lyric screens. Verify paused seeks and speed changes using the player clock. Keep recordings and lyric transcripts out of the bundle.
+For the Suzume lesson, record the first visible frame of each screen at 24 fps, starting from frame zero. Use a frame number alone to clear the card. Keep the first four introductory cards separate from the lyric screens. Verify paused seeks and speed changes using the player clock.
+
+Both builds embed `samples/suzume.jsync`. Update this snapshot in the [sentence guide format](docs/guides.md) and check its frames against `samples/suzume.tsv`. Keep recordings, raw API responses and personal guides out of the repository.
 
 When upgrading wasm-bindgen, update the Rust dependency, lockfile, CLI version, release checksum in the workflow and installation command together.
 
