@@ -1,6 +1,6 @@
 [package]
 name = "jsync"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Read Japanese and English timed text together on desktop and the web"
 license = "MIT"

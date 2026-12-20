@@ -1,15 +1,19 @@
 import init, {
   captions,
   observe,
+  practice_lesson,
   source_state,
+  set_sentences,
   suzume_lesson,
   version,
 } from "./jsync.js";
+import { readGuideFile, savedGuide, rememberGuide } from "./guide.mjs";
 import { DURATION_MS } from "./youtube.mjs";
 import { authorize, finishLogin, follow } from "./spotify.mjs";
 
 const el = (id) => document.getElementById(id);
 const dialog = el("sources"),
+  samples = el("samples"),
   video = el("video"),
   status = el("status");
 const redirect = location.origin + location.pathname;
@@ -23,7 +27,9 @@ let english = false,
   source = "preview",
   mediaName;
 let generation = 0;
+let studying = false;
 function showError(reason) {
+  samples.close();
   status.textContent = reason;
   if (!dialog.open) dialog.showModal();
 }
@@ -32,6 +38,7 @@ function detach() {
   stop?.();
   stop = undefined;
   source = "preview";
+  el("guide-drop").hidden = true;
   if (url) {
     video.pause();
     video.removeAttribute("src");
@@ -47,13 +54,154 @@ function detach() {
   source_state("");
 }
 el("close").onclick = () => dialog.close();
+function showSamples() {
+  dialog.close();
+  samples.showModal();
+}
+el("browse-samples").onclick = showSamples;
+el("close-samples").onclick = () => samples.close();
+el("practice").onclick = () => {
+  samples.close();
+  practice_lesson();
+};
 el("detach").onclick = () => {
   detach();
   dialog.close();
 };
+let privateLines = "";
+function describeLines(saved) {
+  el("availability").textContent = privateLines
+    ? "Synced Japanese lyrics · English translations · Readings"
+    : "37 timed vocabulary notes · Lyrics in video";
+  el("guide-summary").textContent = privateLines
+    ? "Your guide is ready. Use Lines and Notes to switch views without losing your place."
+    : "Add a .jsync guide to see each Japanese line, the English translation and word meanings under the video.";
+  el("pick-lines").textContent = privateLines
+    ? "Replace guide"
+    : "Upload guide";
+  el("forget").hidden = !privateLines;
+  el("guide-drop").hidden = source !== "youtube" || !!privateLines;
+  el("line-status").textContent = privateLines
+    ? saved
+      ? "Full sentences saved in this browser."
+      : "Full sentences loaded for this visit."
+    : "Your file stays on this device.";
+}
+function loadLines(text) {
+  if (!text.trim()) throw new Error("This sentence file is empty.");
+  set_sentences(text, true);
+  privateLines = text;
+}
+function restoreLines(activate) {
+  try {
+    if (privateLines) {
+      if (activate) set_sentences(privateLines, true);
+      return;
+    }
+    const local = el("preload");
+    const data = local ? local.textContent : savedGuide(localStorage);
+    local?.remove();
+    if (!data) return;
+    set_sentences(data, activate);
+    privateLines = data;
+    el("remember").checked = !local;
+    describeLines(!local);
+  } catch {
+    privateLines = "";
+    describeLines(false);
+    el("line-status").textContent =
+      "Could not restore saved sentences. Open a .jsync file for this visit.";
+  }
+}
+function pickLines() {
+  el("sentences").click();
+}
+el("pick-lines").onclick = el("upload-guide").onclick = pickLines;
+el("sentences").onchange = (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (file) readGuide(file);
+};
+const drop = el("guide-drop");
+drop.ondragover = (event) => {
+  event.preventDefault();
+  drop.classList.add("over");
+};
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (event) => {
+  event.preventDefault();
+  drop.classList.remove("over");
+  const files = event.dataTransfer.files;
+  if (files.length !== 1) return showError("Choose one .jsync guide.");
+  readGuide(files[0]);
+};
+async function readGuide(file) {
+  const attempt = generation;
+  try {
+    const data = await readGuideFile(file);
+    if (attempt !== generation) return;
+    importLines(data);
+  } catch (error) {
+    showError(String(error));
+  }
+}
+function importLines(data) {
+  loadLines(data);
+  if (source === "media" || source === "spotify") detach();
+  if (!studying && source === "preview") openSample(true);
+  el("sentence-text").value = "";
+  if (!savePreference()) return;
+  samples.close();
+  dialog.close();
+}
+el("remember").onchange = () => {
+  if (privateLines) savePreference();
+};
+function savePreference() {
+  let saved = false;
+  try {
+    if (el("remember").checked) {
+      rememberGuide(localStorage, privateLines);
+      saved = true;
+    } else {
+      rememberGuide(localStorage, "");
+    }
+  } catch {
+    describeLines(false);
+    showError(
+      "Sentences loaded, but this browser could not update saved data.",
+    );
+    return false;
+  }
+  describeLines(saved);
+  return true;
+}
+el("use-lines").onclick = () => {
+  try {
+    importLines(el("sentence-text").value);
+  } catch (error) {
+    showError(String(error));
+  }
+};
+el("forget").onclick = () => {
+  privateLines = "";
+  set_sentences("", true);
+  el("remember").checked = false;
+  try {
+    rememberGuide(localStorage, "");
+    describeLines(false);
+  } catch {
+    showError(
+      "Cleared from this page. Check site storage to clear any saved copy.",
+    );
+  }
+};
 function openSample(withPlayer) {
   detach();
+  studying = true;
   suzume_lesson();
+  restoreLines(true);
+  samples.close();
   dialog.close();
   const name = "Suzume · RADWIMPS feat. Toaka";
   status.textContent = name + " · Silent preview";
@@ -66,6 +214,7 @@ function openSample(withPlayer) {
   frame.allow = "fullscreen; picture-in-picture; encrypted-media";
   frame.referrerPolicy = "strict-origin";
   source = "youtube";
+  drop.hidden = !!privateLines;
   host.hidden = el("detach").hidden = false;
   status.textContent = "Connecting to YouTube…";
   observe("youtube", name, 0, DURATION_MS, 0, true);
@@ -139,6 +288,7 @@ el("media").onchange = (e) => {
   if (!file) return;
   e.target.value = "";
   detach();
+  studying = false;
   source = "media";
   mediaName = file.name;
   url = URL.createObjectURL(file);
@@ -251,11 +401,24 @@ window.jsyncAction = (name) => {
       if (isCallback) login();
       else if (query.get("sample") === "suzume")
         openSample(!query.has("silent"));
+      else {
+        restoreLines(false);
+        if (query.get("playlist") === "samples") showSamples();
+      }
     });
     return;
   }
   if (name === "preview") {
+    studying = false;
     detach();
+    return;
+  }
+  if (name === "lines") {
+    pickLines();
+    return;
+  }
+  if (name === "samples") {
+    showSamples();
     return;
   }
   if (name === "sources") {

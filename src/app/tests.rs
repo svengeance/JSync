@@ -102,3 +102,39 @@ fn study_uses_a_video_clock_and_local_captions_replace_it() {
     assert!(matches!(app.material, Material::Imported));
     assert_eq!(app.offset, 0);
 }
+
+#[test]
+fn loading_a_guide_and_switching_views_keeps_the_player_position() {
+    let mut app = App::practice();
+    apply(&mut app, Message::Suzume);
+    app.external = Some("YouTube");
+    app.set_clock(Clock::new(39_000, suzume::LENGTH_MS, 0.));
+    app.offset = 100;
+    let mut file = String::from("JSync/1\tXs0Lxif1u9E");
+    for row in include_str!("../../samples/suzume.tsv").lines().skip(1) {
+        if let Some((frame, _)) = row.split_once('\t') {
+            file.push_str(&format!("\n{frame}\tSea\t海|うみ|umi|sea"));
+        }
+    }
+    app.load(false, "lesson.jsync".into(), &file);
+    for expected in [true, false, true] {
+        let Material::Study(study) = &app.material else {
+            panic!("missing study")
+        };
+        assert_eq!(study.show_lines, expected);
+        let i = app.jp.index(app.cue_time()).unwrap();
+        assert_eq!(
+            study.sentences.as_ref().unwrap().at(i).unwrap().japanese,
+            "海"
+        );
+        assert_eq!(app.external, Some("YouTube"));
+        assert_eq!(app.cue_time(), 38_900);
+        apply(&mut app, Message::Lines);
+    }
+    apply(&mut app, Message::Sentences(None));
+    let Material::Study(study) = &app.material else {
+        panic!("missing study")
+    };
+    assert!(study.sentences.is_none());
+    assert_eq!(app.cue_time(), 38_900);
+}

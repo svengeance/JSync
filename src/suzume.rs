@@ -1,6 +1,8 @@
 //! Study notes aligned to the official lyric video, measured at 24 frames/s.
 //! One-column rows clear the card. No audio or lyric text is embedded here.
+mod sentences;
 use crate::timing::{Cue, Track};
+pub use sentences::{Sentence, Sentences};
 
 pub const LENGTH_MS: i64 = 236_380;
 pub const TITLE: &str = "Suzume · RADWIMPS feat. Toaka";
@@ -17,6 +19,8 @@ pub struct Card {
 pub struct Study {
     // The card index is the cue index, including blanks between sections.
     pub cards: Vec<Option<Card>>,
+    pub sentences: Option<Sentences>,
+    pub show_lines: bool,
 }
 
 pub fn lesson() -> (Track, Study) {
@@ -49,7 +53,11 @@ pub fn lesson() -> (Track, Study) {
             cues,
             length: LENGTH_MS,
         },
-        Study { cards },
+        Study {
+            cards,
+            sentences: None,
+            show_lines: false,
+        },
     )
 }
 

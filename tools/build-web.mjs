@@ -45,6 +45,7 @@ for (const file of [
   "index.html",
   "icon.svg",
   "app.mjs",
+  "guide.mjs",
   "spotify.mjs",
   "youtube.html",
   "youtube.mjs",

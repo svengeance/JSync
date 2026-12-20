@@ -70,19 +70,40 @@ impl App {
         ]
         .spacing(9)
         .align_y(Center);
-        let tools = row![
-            chip(
+        let mut tools = row![].spacing(6);
+        #[cfg(target_arch = "wasm32")]
+        {
+            tools = tools.push(chip(
+                "Samples",
+                Message::Samples,
+                matches!(self.material, Material::Study(_)),
+            ));
+        }
+        if !narrow || !cfg!(target_arch = "wasm32") {
+            tools = tools.push(chip(
                 if narrow { "JP" } else { "Open JP" },
                 Message::Open(false),
-                false
-            ),
-            chip(
+                false,
+            ));
+        }
+        if let Material::Study(study) = &self.material {
+            tools = tools.push(chip(
+                match (&study.sentences, study.show_lines) {
+                    (None, _) if narrow => "Guide",
+                    (None, _) => "Open guide",
+                    (_, true) => "Notes",
+                    (_, false) => "Lines",
+                },
+                Message::Lines,
+                study.show_lines,
+            ));
+        } else if !narrow || !cfg!(target_arch = "wasm32") {
+            tools = tools.push(chip(
                 if narrow { "+ EN" } else { "+ English" },
                 Message::Open(true),
-                false
-            )
-        ]
-        .spacing(6);
+                false,
+            ));
+        }
         #[cfg(target_arch = "wasm32")]
         let tools = tools.push(chip("Sources", Message::Sources, self.external.is_some()));
         #[cfg(not(target_arch = "wasm32"))]
@@ -202,6 +223,66 @@ impl App {
         line.into()
     }
 
+    fn sentence<'a>(&self, line: &'a crate::suzume::Sentence, size: Size) -> View<'a> {
+        let compact = size.width < 720. || size.height < 340.;
+        let mut parts = row![].spacing(if compact { 5 } else { 10 });
+        for part in &line.parts {
+            let mut chunk = column![
+                text(&part.kana)
+                    .font(JA)
+                    .size(if compact { 12 } else { 15 })
+                    .color(ACCENT),
+                text(&part.text)
+                    .font(JA)
+                    .size(if compact { 18 } else { 24 })
+                    .color(FG),
+                text(&part.romaji)
+                    .size(if compact { 12 } else { 15 })
+                    .color(MUTED),
+            ]
+            .align_x(Center);
+            if self.english {
+                chunk = chunk.push(
+                    text(&part.gloss)
+                        .size(if compact { 13 } else { 16 })
+                        .color(FG)
+                        .center(),
+                );
+            }
+            parts = parts.push(
+                container(chunk)
+                    .padding(if compact { [3, 5] } else { [6, 12] })
+                    .style(|_| container::Style {
+                        background: Some(PANEL.into()),
+                        border: Border::default().rounded(9),
+                        ..Default::default()
+                    }),
+            );
+        }
+        let mut content = column![
+            text(&line.japanese)
+                .font(JA)
+                .center()
+                .size(if compact { 20 } else { 28 })
+                .color(FG)
+        ]
+        .width(Fill)
+        .spacing(if compact { 5 } else { 10 })
+        .align_x(Center);
+        if self.english {
+            content = content.push(
+                text(&line.translation)
+                    .size(if compact { 16 } else { 19 })
+                    .center()
+                    .color(ACCENT),
+            );
+        }
+        content = content.push(parts.wrap().align_x(Center));
+        container(iced::widget::scrollable(content))
+            .center(Fill)
+            .into()
+    }
+
     fn reader(&self, size: Size, short: bool) -> View<'_> {
         let t = self.cue_time();
         let waiting = self.error.as_ref().or(self.waiting.as_ref());
@@ -234,6 +315,11 @@ impl App {
         } else {
             if let Some(i) = current {
                 if let Material::Study(study) = &self.material {
+                    if study.show_lines
+                        && let Some(line) = study.sentences.as_ref().and_then(|lines| lines.at(i))
+                    {
+                        return self.sentence(line, size);
+                    }
                     if let Some(card) = &study.cards[i] {
                         let readings = row![
                             text(card.kana)
@@ -275,6 +361,21 @@ impl App {
                                         .size(if narrow || short { 14 } else { 17 })
                                         .color(FG),
                                 );
+                        }
+                        if study.sentences.is_none()
+                            && self.external != Some("YouTube")
+                            && size.height > 335.
+                        {
+                            focus = focus.push(
+                                text(if size.width < 720. {
+                                    "Guide opens a .jsync file with full sentences"
+                                } else {
+                                    "For full sentences, choose Open guide and select a .jsync file"
+                                })
+                                .size(13)
+                                .color(MUTED)
+                                .center(),
+                            );
                         }
                         reader = reader.push(focus);
                     }
@@ -466,7 +567,8 @@ impl App {
         let short = size.height < if narrow { 465. } else { 390. };
         let pad = if narrow { 12 } else { 24 };
         let mut body = column![self.header(narrow)].spacing(if short { 5 } else { 13 });
-        if !short && !(self.external == Some("YouTube") && size.height < 540.) {
+        let lines = matches!(&self.material, Material::Study(study) if study.show_lines);
+        if !short && !lines && !(self.external == Some("YouTube") && size.height < 540.) {
             let h = if matches!(self.external, Some("File" | "YouTube")) {
                 56.
             } else {

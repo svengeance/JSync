@@ -4,9 +4,15 @@ Read Japanese and English subtitles together while listening to music or watchin
 
 **Try the demo** using the website link in this repository’s About section. Press play to start the silent practice clock, or tap a word to jump to it. The original lesson includes rōmaji, short definitions and word timings.
 
-## Study with Suzume
+## Samples playlist
 
-In the browser, choose **Sources** → **Official lyric video** to open [RADWIMPS’ Suzume feat. Toaka](https://www.youtube.com/watch?v=Xs0Lxif1u9E). Press play in the video. Japanese lyrics appear in the video and JSync shows a related word or grammar point below, with kana, rōmaji and an English explanation. Use **EN** to hide or reveal the explanation. Pause or seek in YouTube to review a passage.
+Open **Samples** in the browser or append `?playlist=samples` to the site URL. Each entry shows its duration and the timing and translations available in this browser. **A walk to the sea** includes six translated lines with word timing. **Suzume** includes a lyric video and timed vocabulary, and supports a private sentence guide.
+
+### Study with Suzume
+
+Choose **Samples** → **Official lyric video** to open [RADWIMPS’ Suzume feat. Toaka](https://www.youtube.com/watch?v=Xs0Lxif1u9E). Press play in the video. Japanese lyrics appear in the video and JSync shows a related word or grammar point below, with kana, rōmaji and an English explanation. Use **EN** to hide or reveal the explanation. Pause or seek in YouTube to review a passage.
+
+Choose **Upload guide** in the playlist or drop a [`.jsync` guide](docs/guides.md) below the player. The reader shows the complete Japanese line, an English translation and each word or phrase with kana, rōmaji and a meaning. Select **Notes** or **Lines** to change views without restarting the video. In **Guide settings and paste**, you can paste a guide, remember it in this browser or remove it.
 
 Four introductory cards lead into 37 notes timed to the changes in the on-screen text. The [lesson data](samples/suzume.tsv) uses frame numbers from the 24 fps lyric video. The first lyric screen begins at 0:37.750. These timings follow whole screens. A word may be sung later in the same screen.
 
@@ -16,7 +22,7 @@ The repository contains original study notes and timings. The video, music and l
 
 ## Read your own captions
 
-1. Choose **Open JP** to load Japanese timed text. Choose **+ English** to add a translation. The compact controls are **JP** and **+ EN**.
+1. Choose **Open JP** to load Japanese timed text. Choose **+ English** to add a translation. In a narrow browser window, use **Sources** → **Import timed text**.
 2. Use the timeline to practice silently or connect a playback source. Each language follows its own timestamps, so the files can have different line counts.
 3. Use **−** if captions appear late or **+** if they appear early. Each step adjusts the timing by 100 ms. Select the offset to reset it.
 
@@ -48,7 +54,7 @@ For browser builds, development checks and deployment, see [Contributing](CONTRI
 
 ## Privacy and Spotify
 
-Imported media and subtitles stay on the device. The reader keeps them in memory for the session. The example lesson needs no sign-in.
+Imported media and subtitles stay on the device. The reader keeps them in memory for the session. If you enable **Remember this guide**, the browser stores the guide in this site's local storage until you remove it or clear site data. Other pages on the same origin can access this storage. The example lesson needs no sign-in.
 
 Spotify is optional and requires a public Client ID. The browser uses read-only authorization to check the current song and position. It does not obtain lyrics or control playback. See [Spotify setup](docs/spotify.md) for configuration, timing limitations and platform policies.
 
